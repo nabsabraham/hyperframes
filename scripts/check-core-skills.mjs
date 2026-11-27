@@ -21,6 +21,7 @@ export const CORE_SKILLS = {
   // +256 B for the unattended pointer: a script or CI job with no TTY pins the release.
   // +64 B for the rating line naming the person's no to usage notes.
   "hyperframes-cli": 8160,
+  "hyperframes-compass": 5536,
   "hyperframes-registry": 5536,
   "media-use": 5536,
   figma: 7584,

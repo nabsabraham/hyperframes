@@ -139,6 +139,7 @@ export function isCoreSkill(name: string): boolean {
 export const FALLBACK_CORE_SKILLS: readonly string[] = [
   "hyperframes",
   "hyperframes-cli",
+  "hyperframes-compass",
   "hyperframes-registry",
   "media-use",
   "reverse-any-video",
