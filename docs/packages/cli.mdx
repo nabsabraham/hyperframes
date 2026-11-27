@@ -25,7 +25,7 @@ npm install -g hyperframes
 | You want to              | Use                                                                                                                                                                                                                              |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Start a project          | [`init`](#init), [`add`](#add), [`catalog`](#catalog)                                                                                                                                                                            |
-| Bring in source material | [`capture`](#capture), [`media-use`](#media-use), [`transcribe`](#transcribe), [`tts`](#tts), [`remove-background`](#remove-background), [`media-treatment`](#media-treatment), [`beats`](#beats), [`audio`](#audio), [`normalize-audio`](#normalize-audio), [`models`](#models) |
+| Bring in source material | [`capture`](#capture), [`media-use`](#media-use), [`transcribe`](#transcribe), [`tts`](#tts), [`remove-background`](#remove-background), [`media-treatment`](#media-treatment), [`beats`](#beats), [`audio`](#audio), [`normalize-audio`](#normalize-audio), [`models`](#models), [`download`](#download) |
 | Look at it, or share it  | [`share`](#share), [`preview`](#preview), [`present`](#present-and-play), [`play`](#present-and-play), [`publish`](#publish), [`open`](#open-and-catch-up), [`catch-up`](#open-and-catch-up)                                                        |
 | Find problems            | [`lint`](#lint), [`check`](#check), [`snapshot`](#snapshot), [`keyframes`](#keyframes), [`compare`](#compare-and-grade-compare), [`grade-compare`](#compare-and-grade-compare)                                                   |
 | Rebuild a video          | [`reverse`](#reverse), [`measure`](#measure), [`diff`](#diff)                                                                                                                                                                     |
@@ -708,6 +708,30 @@ a comma-separated list such as `HYPERFRAMES_NO_OPTIONAL_INSTALL=sharp` turns off
 The [Remove background guide](/guides/remove-background) has the whole
 workflow — using transparent video in compositions, per-platform performance,
 where `u2net_human_seg` falls down, and free alternatives.
+
+### `download`
+
+Download a video or audio file from a URL into the project, then check it with
+ffprobe. Use it for footage that a tool hands back as a link, such as a presigned
+segment URL from Compass. The file is written to a `.part` sibling first, so a
+failed or truncated download never leaves a file behind.
+
+```bash
+npx hyperframes download 'https://…/segment.mp4' --out assets/moments/moment-03.mp4
+
+# Replace a file that already exists
+npx hyperframes download 'https://…/segment.mp4' --out assets/moments/moment-03.mp4 --force
+```
+
+| Flag            | Description                                                          |
+| --------------- | -------------------------------------------------------------------- |
+| `--out, -o`     | Where to save the file, for example `assets/moments/moment-03.mp4`   |
+| `--force`       | Replace the output file if it already exists                         |
+| `--json`        | Output the result as JSON                                            |
+
+It prints the duration, size, frame size, and whether the file has audio. Only
+`http` and `https` URLs are accepted. Presigned URLs expire, so a 403 or 404 means
+you should request a new URL. The command needs `ffprobe` on the machine.
 
 ### `media-treatment`
 
