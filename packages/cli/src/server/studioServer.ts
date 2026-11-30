@@ -63,6 +63,7 @@ import { lintHtmlOutOfProcess } from "../utils/lintHtmlWorker.js";
 import { acquireRenderLock, describeRenderLockHolder } from "../utils/renderLock.js";
 import type { ProjectLintResult } from "@hyperframes/lint";
 import { resolveRenderBrowser } from "../browser/preflight.js";
+import { compassHost } from "./compassHost.js";
 import {
   createStudioManualEditsRenderBodyScript,
   createStudioApi,
@@ -585,6 +586,7 @@ export function createStudioServer(options: StudioServerOptions): StudioServer {
   };
 
   const adapter: PreviewApiAdapter = {
+    compass: compassHost,
     history: () => (hostAppOwnsHistory ? null : projectHistory()),
     loadSharp: () => loadSharpInBackground("image thumbnails"),
     // Explicit option wins (preview's resolved --proxy/--no-proxy + config);
