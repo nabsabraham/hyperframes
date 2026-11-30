@@ -1,11 +1,15 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type DragEvent } from "react";
 import { useMountEffect } from "../../hooks/useMountEffect";
 import { useProjectFileWriter } from "../../hooks/useProjectFileWriter";
+import { trackPendingAsset } from "../../utils/pendingAssetTasks";
 import { buildProjectApiPath } from "../../utils/projectRouting";
+import { downloadMomentClip } from "../../utils/compassApi";
+import { writeAssetDragData } from "./AssetCard";
 import {
   type CompassMoment,
   type CompassMomentsManifest,
   formatClipRange,
+  momentClipPath,
   MOMENTS_PATH,
   parseMomentsManifest,
   parseSelection,
@@ -64,6 +68,7 @@ export function MomentsTab({ projectId }: { projectId: string }) {
             moment={moment}
             checked={selected.includes(moment.id)}
             onToggle={() => toggle(moment.id)}
+            onDragStart={(e) => startClipDrag(e, projectId, manifest.index, moment)}
           />
         ))}
       </ul>
@@ -71,21 +76,39 @@ export function MomentsTab({ projectId }: { projectId: string }) {
   );
 }
 
+/** Puts the moment on the same drag path as an asset, and starts its download so the drop can wait for it. */
+function startClipDrag(
+  e: DragEvent<HTMLLIElement>,
+  projectId: string,
+  indexName: string,
+  moment: CompassMoment,
+): void {
+  writeAssetDragData(e, momentClipPath(moment.id));
+  trackPendingAsset(momentClipPath(moment.id), downloadMomentClip(projectId, indexName, moment));
+}
+
 function MomentRow({
   projectId,
   moment,
   checked,
   onToggle,
+  onDragStart,
 }: {
   projectId: string;
   moment: CompassMoment;
   checked: boolean;
   onToggle: () => void;
+  onDragStart: (e: DragEvent<HTMLLIElement>) => void;
 }) {
   const label = moment.title || moment.id;
   const details = [moment.date, formatClipRange(moment.clip), moment.shortlist ? "Shortlist" : ""];
   return (
-    <li className="flex gap-2 border-b border-border px-3 py-2">
+    <li
+      draggable
+      onDragStart={onDragStart}
+      title="Drag onto the timeline to add it"
+      className="flex gap-2 border-b border-border px-3 py-2"
+    >
       <input
         type="checkbox"
         aria-label={`Select ${label}`}

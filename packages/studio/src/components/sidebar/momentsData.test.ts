@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatClipRange,
+  momentClipPath,
   parseMomentsManifest,
   parseSelection,
   selectionFile,
@@ -96,5 +97,11 @@ describe("formatClipRange", () => {
   it("shows the clip as minutes and seconds", () => {
     expect(formatClipRange({ start: 10, end: 25 })).toBe("0:10–0:25");
     expect(formatClipRange({ start: 68.8, end: 83.8 })).toBe("1:08–1:23");
+  });
+});
+
+describe("momentClipPath", () => {
+  it("names the downloaded clip after its moment, under assets/moments", () => {
+    expect(momentClipPath("mom_a")).toBe("assets/moments/mom_a.mp4");
   });
 });

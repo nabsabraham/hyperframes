@@ -1,4 +1,6 @@
 import { studioApiFetch } from "./studioApiFetch";
+import { reportCompassRejected } from "../components/compass/compassConnection";
+import type { CompassMoment } from "../components/sidebar/momentsData";
 
 export type CompassState = "connected" | "rejected" | "unreachable" | "none";
 
@@ -25,6 +27,34 @@ export async function saveCompassToken(token: string): Promise<SaveCompassTokenR
   const body: unknown = await response?.json().catch(() => null);
   const error = isRecord(body) ? body["error"] : undefined;
   return { ok: false, error: typeof error === "string" ? error : "Couldn't reach Studio." };
+}
+
+/** Downloads one moment's clip into the project, at the path `momentClipPath` names. */
+export async function downloadMomentClip(
+  projectId: string,
+  indexName: string,
+  moment: CompassMoment,
+): Promise<void> {
+  const response = await studioApiFetch(
+    `/api/projects/${encodeURIComponent(projectId)}/compass/moments/download`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        momentId: moment.id,
+        indexName,
+        documentId: moment.documentId,
+        assetId: moment.assetId,
+        startTime: moment.clip.start,
+        endTime: moment.clip.end,
+      }),
+    },
+  );
+  if (response.ok) return;
+  if (response.status === 401) reportCompassRejected();
+  const body: unknown = await response.json().catch(() => null);
+  const error = isRecord(body) ? body["error"] : undefined;
+  throw new Error(typeof error === "string" ? error : "The clip could not be downloaded.");
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

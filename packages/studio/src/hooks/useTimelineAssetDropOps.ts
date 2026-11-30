@@ -30,6 +30,21 @@ import { commitTimelineCompositionInsertion } from "../utils/timelineComposition
 import { extendRootDurationInSource } from "../utils/rootDuration";
 import { deriveTimelineStoreKeyForDomId } from "../player/lib/timelineElementHelpers";
 import { selectAndRevealTimelineElement } from "../player/components/timelineDropReveal";
+import { awaitPendingAsset } from "../utils/pendingAssetTasks";
+
+/** A drop waits for an asset still downloading, and says why it could not place one that failed. */
+async function assetIsReady(
+  assetPath: string,
+  showToast: (message: string, tone?: "error" | "info") => void,
+): Promise<boolean> {
+  try {
+    await awaitPendingAsset(assetPath);
+    return true;
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : "The asset could not be downloaded.", "error");
+    return false;
+  }
+}
 
 /** The first uploaded file opens the new track (if asked); each next one aims right after the previous. */
 function fileDropPlacement(
@@ -103,6 +118,7 @@ export function useTimelineAssetDropOps({
         showToast("Cannot edit timeline while recording", "error");
         return undefined;
       }
+      if (!(await assetIsReady(assetPath, showToast))) return undefined;
       const targetPath = activeCompPath || "index.html";
       if (checkEditable && !checkEditable([timelineDropTarget(targetPath, placement)])) {
         return undefined;

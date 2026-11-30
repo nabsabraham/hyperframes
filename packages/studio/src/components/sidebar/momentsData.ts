@@ -44,6 +44,11 @@ export function selectionFile(momentIds: string[]): string {
   return `${JSON.stringify({ version: 1, momentIds }, null, 2)}\n`;
 }
 
+/** Where a moment's clip lives in the project once it has been downloaded. */
+export function momentClipPath(momentId: string): string {
+  return `assets/moments/${momentId}.mp4`;
+}
+
 /** The clip's range as m:ss to m:ss, for the row. */
 export function formatClipRange(clip: { start: number; end: number }): string {
   return `${formatSeconds(clip.start)}–${formatSeconds(clip.end)}`;

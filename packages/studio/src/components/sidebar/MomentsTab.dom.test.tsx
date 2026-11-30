@@ -21,6 +21,14 @@ vi.mock("../../hooks/useProjectFileWriter", () => ({
 }));
 
 const { MomentsTab } = await import("./MomentsTab");
+const { awaitPendingAsset } = await import("../../utils/pendingAssetTasks");
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
 
 const manifest = {
   index: "pitch",
@@ -116,6 +124,32 @@ describe("MomentsTab", () => {
       version: 1,
       momentIds: ["mom_a", "mom_b"],
     });
+  });
+
+  it("starts the clip download and puts the moment on the asset drag path", async () => {
+    files.set("compass/moments.json", JSON.stringify(manifest));
+    const fetchMock = vi.fn(async () => json({ path: "assets/moments/mom_a.mp4" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const host = await mount();
+    const payload = new Map<string, string>();
+    const event = new Event("dragstart", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "dataTransfer", {
+      value: {
+        effectAllowed: "",
+        setData: (type: string, value: string) => payload.set(type, value),
+      },
+    });
+    act(() => checkbox(host, "Demo").closest("li")?.dispatchEvent(event));
+    expect(JSON.parse(payload.get("application/x-hyperframes-asset") ?? "")).toEqual({
+      path: "assets/moments/mom_a.mp4",
+    });
+    await settle();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/projects/demo/compass/moments/download");
+    expect(JSON.parse(String(init.body))).toMatchObject({ momentId: "mom_a", indexName: "pitch" });
+    await expect(awaitPendingAsset("assets/moments/mom_a.mp4")).resolves.toBeUndefined();
+    vi.unstubAllGlobals();
   });
 
   it("says how to get moments when the project has none", async () => {

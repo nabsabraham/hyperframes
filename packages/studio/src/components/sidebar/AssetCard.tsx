@@ -14,9 +14,9 @@ import { findClipForAsset, isPointerClick } from "../../utils/assetClickBehavior
 import { basename, ext, truncateMiddle, formatDuration, type CopyFeedback } from "./assetHelpers";
 import { resolveMediaPreviewUrl } from "../../player/components/thumbnailUtils";
 
-/** Drag payload writer shared by the asset tile and the font row: copy effect
+/** Drag payload writer shared by the asset tile, the font row and the Moments row: copy effect
  *  plus the timeline-asset MIME and a plain-text path fallback. */
-function writeAssetDragData(e: React.DragEvent, asset: string): void {
+export function writeAssetDragData(e: React.DragEvent, asset: string): void {
   e.dataTransfer.effectAllowed = "copy";
   e.dataTransfer.setData(TIMELINE_ASSET_MIME, JSON.stringify({ path: asset }));
   e.dataTransfer.setData("text/plain", asset);
