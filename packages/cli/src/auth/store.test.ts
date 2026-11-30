@@ -7,7 +7,9 @@ import {
   clearOAuth,
   deleteStore,
   hasPreservedUnknownData,
+  loadCompassToken,
   readStore,
+  saveCompassToken,
   writeStore,
   type Credentials,
 } from "./store.js";
@@ -453,6 +455,56 @@ describe("auth/store", () => {
       );
       const { credentials } = await readStore(path);
       expect(hasPreservedUnknownData(credentials)).toBe(true);
+    });
+  });
+
+  describe("compass token", () => {
+    it("is null when no token has been saved", async () => {
+      expect(await loadCompassToken(path)).toBeNull();
+    });
+
+    it("round-trips the saved token", async () => {
+      await saveCompassToken("fake_compass_token", path);
+      expect(await loadCompassToken(path)).toBe("fake_compass_token");
+    });
+
+    it("keeps api_key and oauth blocks when saving the token", async () => {
+      await writeStore({ api_key: "hg_test_abc", oauth: { access_token: "at_123" } }, path);
+      await saveCompassToken("fake_compass_token", path);
+      const { credentials } = await readStore(path);
+      expect(credentials.api_key).toBe("hg_test_abc");
+      expect(credentials.oauth?.access_token).toBe("at_123");
+      expect(credentials.compass?.token).toBe("fake_compass_token");
+    });
+
+    it.skipIf(!IS_POSIX)("keeps the file 0600 when it replaces a looser file", async () => {
+      await fs.writeFile(path, JSON.stringify({ api_key: "hg_x" }), { mode: 0o644 });
+      await saveCompassToken("fake_compass_token", path);
+      expect((await fs.stat(path)).mode & 0o777).toBe(0o600);
+    });
+
+    it("rejects an empty token or one with control characters", async () => {
+      await expect(saveCompassToken("", path)).rejects.toSatisfy((err) => isAuthError(err));
+      await expect(saveCompassToken("fake\r\nX-Evil: 1", path)).rejects.toSatisfy((err) =>
+        isAuthError(err),
+      );
+      expect(await loadCompassToken(path)).toBeNull();
+    });
+
+    it("rejects a compass block without a token", async () => {
+      await fs.writeFile(path, JSON.stringify({ compass: {} }), { mode: 0o600 });
+      await expect(readStore(path)).rejects.toSatisfy((err) => isAuthError(err));
+    });
+
+    it("preserves unknown keys inside the compass block", async () => {
+      await fs.writeFile(
+        path,
+        JSON.stringify({ compass: { token: "fake_compass_token", future: "keep" } }),
+        { mode: 0o600 },
+      );
+      await writeStore((await readStore(path)).credentials, path);
+      const raw = JSON.parse(await fs.readFile(path, "utf8")) as { compass: object };
+      expect(raw.compass).toEqual({ token: "fake_compass_token", future: "keep" });
     });
   });
 });

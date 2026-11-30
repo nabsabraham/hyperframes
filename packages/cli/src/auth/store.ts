@@ -26,7 +26,9 @@ const DIR_MODE = 0o700;
 const UNKNOWN = Symbol("hf.credentials.unknownFields");
 
 /** Keys this CLI version models at the top level of the credentials file. */
-const KNOWN_ROOT_KEYS = new Set(["api_key", "oauth", "user"]);
+const KNOWN_ROOT_KEYS = new Set(["api_key", "oauth", "user", "compass"]);
+/** Keys this CLI version models inside the `compass` sub-object. */
+const KNOWN_COMPASS_KEYS = new Set(["token"]);
 /** Keys this CLI version models inside the `oauth` sub-object. */
 const KNOWN_OAUTH_KEYS = new Set([
   "access_token",
@@ -70,10 +72,18 @@ export interface StoredUserInfo {
   [UNKNOWN]?: Record<string, unknown>;
 }
 
+/** A Compass session token pasted into Studio. Compass tokens have no refresh. */
+export interface CompassCredentials {
+  token: string;
+  /** Unknown/future keys captured for cross-CLI round-trip. */
+  [UNKNOWN]?: Record<string, unknown>;
+}
+
 export interface Credentials {
   api_key?: string;
   oauth?: OAuthTokens;
   user?: StoredUserInfo;
+  compass?: CompassCredentials;
   /** Unknown/future top-level keys captured for cross-CLI round-trip. */
   [UNKNOWN]?: Record<string, unknown>;
 }
@@ -181,6 +191,22 @@ export async function clearOAuth(path = credentialPath()): Promise<void> {
   await writeStore(next, path);
 }
 
+/** Store a Compass token, keeping every other block in the file. */
+export async function saveCompassToken(token: string, path = credentialPath()): Promise<void> {
+  if (token.length === 0 || !isHeaderSafe(token)) {
+    throw ErrInvalidStore("Compass token must be a non-empty string with no control chars");
+  }
+  const { credentials } = await readStore(path);
+  credentials.compass = { token };
+  await writeStore(credentials, path);
+}
+
+/** The stored Compass token, or `null` when none has been saved. */
+export async function loadCompassToken(path = credentialPath()): Promise<string | null> {
+  const { credentials } = await readStore(path);
+  return credentials.compass?.token ?? null;
+}
+
 async function ensureDir(dir: string): Promise<void> {
   try {
     const stat = await fs.stat(dir);
@@ -198,21 +224,28 @@ async function ensureDir(dir: string): Promise<void> {
   }
 }
 
+/** Optional `api_key`: absent or null is fine; a present value must be header-safe. */
+function parseApiKey(obj: Record<string, unknown>): string | undefined {
+  const apiKey = pickRequiredStringOrAbsent(obj, "api_key", "api_key");
+  if (apiKey !== undefined && !isHeaderSafe(apiKey)) {
+    throw ErrInvalidStore("api_key must not contain control characters");
+  }
+  return apiKey;
+}
+
 function parseJsonStore(text: string): Credentials {
   const obj = parseJsonObject(text, "credential file root");
   const out: Credentials = {};
-  const apiKey = pickRequiredStringOrAbsent(obj, "api_key", "api_key");
-  if (apiKey !== undefined) {
-    if (!isHeaderSafe(apiKey)) {
-      throw ErrInvalidStore("api_key must not contain control characters");
-    }
-    out.api_key = apiKey;
-  }
+  const apiKey = parseApiKey(obj);
+  if (apiKey !== undefined) out.api_key = apiKey;
   if (obj["oauth"] !== undefined && obj["oauth"] !== null) {
     out.oauth = parseOAuth(obj["oauth"]);
   }
   if (obj["user"] !== undefined && obj["user"] !== null) {
     out.user = parseUser(obj["user"]);
+  }
+  if (obj["compass"] !== undefined && obj["compass"] !== null) {
+    out.compass = parseCompass(obj["compass"]);
   }
   // Capture any top-level keys this CLI version doesn't model so the
   // next write round-trips them instead of dropping another CLI's data.
@@ -294,6 +327,18 @@ function parseUser(raw: unknown): StoredUserInfo {
   assignOptionalStrings(out, obj, USER_OPTIONAL);
   const unknownUser = collectUnknown(obj, KNOWN_USER_KEYS);
   if (unknownUser) out[UNKNOWN] = unknownUser;
+  return out;
+}
+
+function parseCompass(raw: unknown): CompassCredentials {
+  const obj = asJsonObject(raw, "compass");
+  const token = pickHeaderSafeString(obj, "token");
+  if (!token) {
+    throw ErrInvalidStore("compass.token must be a non-empty string with no control chars");
+  }
+  const out: CompassCredentials = { token };
+  const unknownCompass = collectUnknown(obj, KNOWN_COMPASS_KEYS);
+  if (unknownCompass) out[UNKNOWN] = unknownCompass;
   return out;
 }
 
@@ -393,6 +438,7 @@ function serializeCredentials(c: Credentials): Record<string, unknown> {
     // Omit an all-empty user block entirely (no empty `"user": {}` litter).
     if (Object.keys(user).length > 0) out["user"] = user;
   }
+  if (c.compass) out["compass"] = serializeCompass(c.compass);
   return out;
 }
 
@@ -415,6 +461,10 @@ function serializeUser(u: StoredUserInfo): Record<string, unknown> {
   if (u.last_name) user["last_name"] = u.last_name;
   if (u.username) user["username"] = u.username;
   return user;
+}
+
+function serializeCompass(c: CompassCredentials): Record<string, unknown> {
+  return { ...(c[UNKNOWN] ?? {}), token: c.token };
 }
 
 /**
