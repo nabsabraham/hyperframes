@@ -279,4 +279,16 @@ export interface StudioApiAdapter {
     project: ResolvedProject;
     blockName: string;
   }): Promise<{ written: string[]; block: RegistryItem }>;
+
+  /** Optional: Compass token storage and moment download, for the Compass routes. */
+  compass?: CompassHost;
+}
+
+/** Supplied by the host, which owns the credential file and the download code. */
+export interface CompassHost {
+  /** The saved Compass token, or null when none has been saved. */
+  loadToken(): Promise<string | null>;
+  saveToken(token: string): Promise<void>;
+  /** Download a presigned URL to `out` and check that it plays as media. */
+  download(url: string, out: string): Promise<{ bytes: number; durationSeconds: number }>;
 }

@@ -20,6 +20,7 @@ import { registerLoudnessRoutes } from "./routes/loudness.js";
 import { registerPeakRoutes } from "./routes/peaks.js";
 import { registerFontRoutes } from "./routes/fonts.js";
 import { registerRegistryRoutes } from "./routes/registry.js";
+import { registerCompassRoutes } from "./routes/compass.js";
 import { registerSelectionRoutes } from "./routes/selection.js";
 import { registerRecoveryDraftRoutes } from "./routes/recoveryDrafts.js";
 import { registerMediaRoutes } from "./routes/media.js";
@@ -223,6 +224,7 @@ export function createStudioApi(adapter: StudioApiAdapter, options: StudioApiOpt
   api.use("/projects/:id/image-thumbnail/*", refuseForAnotherSite("image thumbnail"));
   api.use("/projects/:id/media/metadata", refuseForAnotherSite("media metadata"));
   api.use("/projects/:id/lint", refuseForAnotherSite("lint"));
+  api.use("/compass/*", refuseForAnotherSite("compass"));
   // This API is unauthenticated and simple cross-origin POSTs need no
   // preflight, so the guard rejects writes the shared predicate refuses.
   api.use(async function rejectCrossOriginWrites(c, next) {
@@ -317,6 +319,7 @@ export function createStudioApi(adapter: StudioApiAdapter, options: StudioApiOpt
   registerPeakRoutes(api, adapter);
   registerFontRoutes(api);
   registerRegistryRoutes(api, adapter);
+  registerCompassRoutes(api, adapter);
   registerGlobalAssetRoutes(api);
   registerHistoryRoutes(api, adapter);
 
