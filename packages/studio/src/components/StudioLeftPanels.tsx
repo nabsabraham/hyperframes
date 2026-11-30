@@ -3,6 +3,7 @@ import { SourceEditor } from "./editor/SourceEditor";
 import { FileTree } from "./editor/FileTree";
 import { MediaPreview } from "./MediaPreview";
 import { AssetsTab } from "./sidebar/AssetsTab";
+import { MomentsTab } from "./sidebar/MomentsTab";
 import { BlocksTab, type BlockPreviewInfo } from "./sidebar/BlocksTab";
 import { CompositionsPanel } from "./sidebar/CompositionsPanel";
 import { SidebarLintButton } from "./sidebar/SidebarLintButton";
@@ -119,6 +120,11 @@ export const StudioLeftPanels = memo(function StudioLeftPanels({
             onRename={handleRenameFile}
             onAddAssetToTimeline={onAddAssetToTimeline}
           />
+        </PanelColumn>
+      </Dock.Panel>
+      <Dock.Panel id="moments">
+        <PanelColumn footer={lintButton}>
+          <MomentsTab projectId={projectId} />
         </PanelColumn>
       </Dock.Panel>
       <Dock.Panel id="code">

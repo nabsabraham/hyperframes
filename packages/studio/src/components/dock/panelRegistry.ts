@@ -5,6 +5,7 @@ export const PANEL_IDS = [
   "timeline",
   "compositions",
   "assets",
+  "moments",
   "code",
   "catalog",
   "design",
@@ -46,6 +47,7 @@ export const PANEL_DEFINITIONS = {
     reopen: { near: "preview", direction: "left" },
   },
   assets: { title: "Assets", zone: "left", reopen: { near: "compositions", direction: "within" } },
+  moments: { title: "Moments", zone: "left", reopen: { near: "assets", direction: "within" } },
   code: { title: "Code", zone: "left", reopen: { near: "compositions", direction: "within" } },
   catalog: {
     title: "Catalog",
