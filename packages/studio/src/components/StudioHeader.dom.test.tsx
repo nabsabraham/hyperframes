@@ -42,6 +42,8 @@ vi.mock("../contexts/PanelLayoutContext", () => ({
 vi.mock("../utils/studioTelemetry", () => ({ trackStudioEvent: vi.fn() }));
 // Probes the preview server on mount; covered in OpenInDesktopButton.dom.test.tsx.
 vi.mock("./OpenInDesktopButton", () => ({ OpenInDesktopButton: () => null }));
+// Asks studio-server for the Compass status on mount; covered in compass/CompassChip.dom.test.tsx.
+vi.mock("./compass/CompassChip", () => ({ CompassChip: () => null }));
 
 const { StudioHeader } = await import("./StudioHeader");
 const { ShowThemeToggle } = await import("./ThemeToggle");
