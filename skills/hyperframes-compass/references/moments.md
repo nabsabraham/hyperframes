@@ -40,4 +40,4 @@ Studio writes `./compass/selection.json` when the person checks a moment:
 
 ## Moment markup in `index.html`
 
-Each moment is a full-frame `<video class="clip">` with `data-start`, `data-duration`, `data-track-index="0"`, `data-has-audio="true"` and `playsinline`. Its `src` is `assets/moments/<momentId>.mp4`. Set `data-media-start` to the padding you actually added, because the file starts at the padded start. Add `data-compass-chunk-id`, `data-compass-title` and `data-compass-date` so each moment can be traced. Set the root `data-duration` to the total length.
+Each moment is a full-frame `<video class="clip">` with a unique `id` such as `moment-1`, which the renderer needs to find the clip, plus `data-start`, `data-duration`, `data-track-index="0"`, `data-has-audio="true"` and `playsinline`. Its `src` is `assets/moments/<momentId>.mp4`. Set `data-media-start` to the padding you actually added, because the file starts at the padded start. Add `data-compass-chunk-id`, `data-compass-title` and `data-compass-date` so each moment can be traced. Set the root `data-duration` to the total length.
